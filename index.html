@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">Online Quiz Platform</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js for charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* General Body and Font Styles */
+        body { 
+            font-family: 'Nunito', sans-serif; 
+            background-color: #f0f9ff; 
+            font-size: 1.1rem; 
+            color: #1e3a8a; 
+            overflow-x: hidden; 
+            /* Disable text selection */
+            -webkit-user-select: none; /* Safari */
+            -ms-user-select: none; /* IE 10+ */
+            user-select: none; 
+        }
+
+        .title-font { 
+            font-family: 'Baloo 2', cursive; 
+        }
+
+        /* Animated Background Shapes */
+        .shape-container { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            z-index: -1; 
+            overflow: hidden;
+        }
+
+        .shape { 
+            position: absolute; 
+            background-color: var(--color); 
+            border-radius: 20%; 
+            animation: float 35s infinite ease-in-out; 
+            opacity: 0; 
+        }
+
+        @keyframes float {
+            0% { transform: translateY(110vh) translateX(var(--start-x)) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.7; } 
+            90% { opacity: 0.7; }
+            100% { transform: translateY(-100px) translateX(var(--end-x)) rotate(720deg); opacity: 0; }
+        }
+
+        /* Card Styling */
+        .card { 
+            background-color: #ffffff; 
+            border-radius: 1rem; 
+            padding: 2.5rem; 
+            border: 2px solid #075985; 
+            box-shadow: 8px 8px 0px #38bdf8; 
+            transition: all 0.3s ease; 
+        }
+
+        .card:hover { 
+            transform: translate(-4px, -4px); 
+            box-shadow: 12px 12px 0px #38bdf8; 
+        }
+
+        /* Button Styles */
+        .action-button { 
+            background-color: #0ea5e9; 
+            color: #ffffff; 
+            padding: 0.8rem 1.5rem; 
+            border-radius: 0.75rem; 
+            font-family: 'Baloo 2', cursive; 
+            font-size: 1.2rem; 
+            transition: all 0.2s ease; 
+            width: 100%; 
+            border: 2px solid #082f49; 
+            box-shadow: 4px 4px 0px #082f49; 
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .action-button:hover:not(:disabled) { 
+            transform: translate(-2px, -2px); 
+            box-shadow: 6px 6px 0px #082f49; 
+        }
+
+        .action-button:active:not(:disabled) { 
+            transform: translate(2px, 2px); 
+            box-shadow: 2px 2px 0px #082f49; 
+        }
+
+        .action-button:disabled { 
+            background-color: #7dd3fc; 
+            box-shadow: 4px 4px 0px #0c4a6e; 
+            cursor: not-allowed; 
+        }
+
+        /* Quiz Option Buttons */
+        .option-button { 
+            background-color: #fafafa; 
+            color: #3f3f46; 
+            padding: 0.85rem 1.5rem; 
+            border-radius: 0.75rem; 
+            font-weight: 600; 
+            transition: all 0.2s ease; 
+            width: 100%; 
+            text-align: left; 
+            margin-bottom: 0.75rem; 
+            border: 2px solid #d4d4d8; 
+        }
+
+        .option-button:hover:not(.selected):not(:disabled) { 
+            transform: translateY(-2px); 
+            border-color: #0ea5e9; 
+        }
+
+        .option-button.correct { 
+            background-color: #dcfce7 !important; 
+            border-color: #22c55e !important; 
+            color: #15803d; 
+        }
+
+        .option-button.incorrect { 
+            background-color: #fee2e2 !important; 
+            border-color: #ef4444 !important; 
+            color: #b91c1c; 
+        }
+
+        .option-button.disabled { 
+            cursor: not-allowed; 
+        }
+
+        /* Input Fields */
+        .input-field { 
+            width: 100%; 
+            padding: 0.75rem 1.25rem; 
+            border: 2px solid #d4d4d8; 
+            background-color: #fff; 
+            border-radius: 0.75rem; 
+            margin-bottom: 1rem; 
+            transition: border-color 0.2s ease;
+        }
+
+        .input-field:focus { 
+            outline: none; 
+            border-color: #0ea5e9; 
+        }
+
+        /* Modal Styles */
+        .modal-backdrop { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background-color: rgba(0,0,0,0.6); 
+            z-index: 40; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+        }
+
+        .modal-content { 
+            z-index: 50; 
+            max-height: 90vh; 
+            overflow-y: auto; 
+        }
+
+        /* Admin Panel Table Styles */
+        .admin-table { 
+            width: 100%; 
+            border-collapse: collapse; 
+        }
+
+        .admin-table th, .admin-table td { 
+            padding: 0.75rem; 
+            border: 1px solid #d4d4d8; 
+            text-align: left; 
+            vertical-align: middle;
+        }
+
+        .admin-table th { 
+            background-color: #f0f9ff; 
+            font-family: 'Baloo 2', cursive; 
+        }
+
+        .admin-table tr:nth-child(even) { 
+            background-color: #fafafa; 
+        }
+
+        .admin-table .action-cell { 
+            width: 1%;
+            white-space: nowrap;
+            text-align: center; 
+        }
+
+        /* Utility Classes */
+        .hidden { 
+            display: none !important; 
+        }
+
+        /* Progress Bar */
+        .progress-bar-container { 
+            height: 18px; 
+            background-color: #e0f2fe; 
+            border: 2px solid #075985; 
+            border-radius: 9999px; 
+            margin-bottom: 1.5rem; 
+            padding: 3px; 
+        }
+
+        #progress-bar { 
+            height: 100%; 
+            background: linear-gradient(90deg, #38bdf8, #22d3ee); 
+            border-radius: 9999px; 
+            transition: width 0.3s ease-in-out; 
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 6px solid #e0f2fe;
+            border-top: 6px solid #0ea5e9;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        .button-spinner {
+            width: 20px;
+            height: 20px;
+            border-width: 3px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Loading Overlay */
+        #loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.8);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        #loading-overlay p {
+            margin-top: 1rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #075985;
+        }
+
+
+        /* Admin Navigation */
+        .admin-nav-button {
+            padding: 0.5rem 1rem;
+            font-family: 'Baloo 2', cursive;
+            font-size: 1.1rem;
+            border-radius: 0.75rem;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+        .admin-nav-button:hover {
+            background-color: #e0f2fe;
+            color: #0369a1;
+        }
+        .admin-nav-button.active {
+            background-color: #0ea5e9;
+            color: white;
+            box-shadow: 4px 4px 0px #0c4a6e;
+        }
+
+        /* Admin Stat Cards */
+        .stat-card {
+            background-color: #e0f2fe;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            border: 2px solid #7dd3fc;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .stat-title {
+            font-family: 'Baloo 2', cursive;
+            font-size: 1.25rem;
+            color: #0369a1;
+        }
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #0c4a6e;
+        }
+        .stat-card svg {
+            width: 2.5rem;
+            height: 2.5rem;
+            color: #0ea5e9;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <!-- Full-screen Loading Overlay -->
+    <div id="loading-overlay" class="hidden">
+        <div class="spinner"></div>
+        <p id="loading-text">Loading...</p>
+    </div>
+
+    <!-- Background Animated Shapes -->
+    <div class="shape-container"></div>
+
+    <div class="container max-w-6xl mx-auto p-4 md:p-8">
+        <!-- Initial Loading Section - Visible by default -->
+        <div id="initial-loading-section" class="text-center mt-20">
+            <div class="spinner"></div>
+            <p class="text-xl font-semibold text-sky-700 mt-4">Loading Adventure...</p>
+        </div>
+
+        <!-- Main content is hidden by default, shown after initial load -->
+        <div id="page-content" class="hidden">
+            <header class="text-center my-10">
+                <img id="quiz-logo" src="" alt="Quiz Logo" class="mx-auto h-24 mb-4 hidden">
+                <h1 id="quiz-title" class="text-6xl title-font text-sky-700"></h1>
+                <p id="quiz-subtitle" class="text-2xl mt-2 text-cyan-500"></p>
+            </header>
+
+            <main id="main-content">
+                <!-- Login Section -->
+                <div id="login-section" class="max-w-lg mx-auto space-y-8 hidden">
+                    <div id="active-events-section" class="space-y-4"></div>
+                    <div class="card">
+                        <h2 class="text-3xl font-bold text-slate-800 mb-4 title-font">Nirdeshaboli</h2>
+                        <ul id="instructions-list" class="list-disc list-inside space-y-2 text-slate-700"></ul>
+                    </div>
+                    <div class="card">
+                        <h2 class="text-3xl font-bold text-slate-800 mb-4 title-font">Tomar Quest Shuru Koro</h2>
+                        <div>
+                            <input type="number" id="student-roll" class="input-field" placeholder="Participant ID (Roll)" required>
+                            <input type="password" id="pin-input" class="input-field" placeholder="Access Code (PIN)" required>
+                            <button id="login-button" class="action-button mt-2">
+                                <span class="button-text">Login & Proceed</span>
+                                <div class="spinner button-spinner hidden"></div>
+                            </button>
+                            <p id="error-message" class="text-red-600 mt-4 hidden text-center font-bold"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Category Selection Section -->
+                <div id="category-section" class="max-w-2xl mx-auto hidden">
+                    <div class="card text-center">
+                        <h2 class="text-4xl title-font text-sky-700 mb-6">Tomar Challenge Beche Nao</h2>
+                        <div id="category-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Categories will be dynamically inserted here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quiz Section -->
+                <div id="quiz-section" class="card hidden">
+                    <div class="flex justify-between items-center mb-4 font-bold">
+                        <p class="text-slate-800">Score: <span id="current-score" class="title-font text-2xl text-sky-600">0</span></p>
+                        <p class="text-slate-800">Proshno <span id="question-number">1</span>/<span id="total-questions">0</span></p>
+                        <span id="timer" class="title-font text-2xl text-cyan-500"></span>
+                    </div>
+                    <div class="progress-bar-container"><div id="progress-bar"></div></div>
+                    <img id="question-image" src="" alt="Question Image" class="max-h-72 mx-auto rounded-lg mb-4 hidden">
+                    <h2 id="question-text" class="text-2xl font-bold mb-6 text-slate-800 leading-tight">Poroborti proshno load hocche...</h2>
+                    <div id="options-container"></div>
+                    <p id="feedback" class="text-center font-bold text-4xl mt-4 hidden title-font"></p>
+                </div>
+
+                <!-- Result Section -->
+                <div id="result-section" class="card hidden text-center">
+                    <h2 class="text-5xl title-font mb-4 text-sky-700">Quest Sesh!</h2>
+                    <div class="grid md:grid-cols-2 gap-4 text-left my-6">
+                        <div class="bg-sky-50 p-4 rounded-lg border border-sky-200">
+                            <p class="text-slate-800 font-bold"><strong>Participant Name:</strong> <span id="participant-name"></span></p>
+                            <p class="text-slate-800 font-bold"><strong>Participant ID:</strong> <span id="participant-roll"></span></p>
+                        </div>
+                        <div class="bg-sky-50 p-4 rounded-lg border border-sky-200">
+                            <p class="text-slate-800 font-bold"><strong>Shomoy Legeche:</strong> <span id="time-taken"></span></p>
+                            <p class="text-slate-800 font-bold"><strong>Sothik Uttarer Haar:</strong> <span id="accuracy"></span>%</p>
+                        </div>
+                    </div>
+                    <p class="text-3xl font-bold my-4 text-slate-800">Churanto Score: <span id="final-score">0</span> / <span id="final-total">0</span></p>
+                    <div class="max-w-md mx-auto my-6">
+                        <canvas id="result-chart"></canvas>
+                    </div>
+                    <p id="submission-status" class="font-bold"></p>
+                    <div class="flex justify-center gap-4 mt-6">
+                        <button id="toggle-review-button" class="action-button max-w-xs">Answer Review</button>
+                        <button id="back-to-home-button" class="action-button max-w-xs bg-cyan-600">Abar Khelun</button>
+                    </div>
+                </div>
+
+                <!-- Answer Review Section -->
+                <div id="answer-review-section" class="hidden mt-8">
+                    <h3 class="text-4xl title-font text-center mb-6 text-sky-700">Adventure Log</h3>
+                    <div id="review-container" class="space-y-4"></div>
+                </div>
+
+                <!-- Admin Login Section -->
+                <div id="admin-login-section" class="max-w-lg mx-auto space-y-8 hidden">
+                    <div class="card">
+                        <h2 class="text-3xl font-bold text-slate-800 mb-4 title-font">Admin Access</h2>
+                        <input type="password" id="admin-password" class="input-field" placeholder="Admin Password Din">
+                        <button id="admin-login-button" class="action-button mt-2">
+                            <span class="button-text">Login</span>
+                            <div class="spinner button-spinner hidden"></div>
+                        </button>
+                        <p id="admin-error-message" class="text-red-600 mt-4 hidden text-center font-bold"></p>
+                    </div>
+                </div>
+
+                <!-- Admin Panel Section -->
+                <div id="admin-panel-section" class="hidden">
+                    <nav class="bg-white/80 backdrop-blur-md shadow-md rounded-xl mb-8 p-2 flex flex-wrap justify-center gap-2 sticky top-4 z-30">
+                        <button class="admin-nav-button active" data-target="admin-dashboard-view">Dashboard</button>
+                        <button class="admin-nav-button" data-target="admin-questions-view">Questions</button>
+                        <button class="admin-nav-button" data-target="admin-categories-view">Categories</button>
+                        <button class="admin-nav-button" data-target="admin-events-view">Events</button>
+                        <button class="admin-nav-button" data-target="admin-participants-view">Participants</button>
+                        <button class="admin-nav-button" data-target="admin-results-view">Results</button>
+                        <button class="admin-nav-button" data-target="admin-settings-view">Settings</button>
+                    </nav>
+
+                    <div id="admin-views-container">
+                        <!-- Admin Dashboard View -->
+                        <div id="admin-dashboard-view" class="admin-view">
+                            <!-- Stat Cards -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                <div class="stat-card">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                    <h4 class="stat-title">Mot Onshogrohonkari</h4>
+                                    <p id="stat-total-participants" class="stat-value">0</p>
+                                </div>
+                                <div class="stat-card">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                                    <h4 class="stat-title">Mot Quiz Khela Hoyeche</h4>
+                                    <p id="stat-total-quizzes" class="stat-value">0</p>
+                                </div>
+                                <div class="stat-card">
+                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                                    <h4 class="stat-title">Mot Proshno</h4>
+                                    <p id="stat-total-questions" class="stat-value">0</p>
+                                </div>
+                                <div class="stat-card">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 8h10"/><path d="M7 12h10"/><path d="M7 16h10"/></svg>
+                                    <h4 class="stat-title">Mot Category</h4>
+                                    <p id="stat-total-categories" class="stat-value">0</p>
+                                </div>
+                            </div>
+                            <!-- Charts and Recent Activity -->
+                            <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 mt-8">
+                                <div class="lg:col-span-2 card">
+                                    <h3 class="text-2xl font-bold text-slate-800 mb-4 title-font">Category Onujayi Proshno</h3>
+                                    <canvas id="category-pie-chart"></canvas>
+                                </div>
+                                <div class="lg:col-span-3 card">
+                                    <h3 class="text-2xl font-bold text-slate-800 mb-4 title-font">Recent Scores</h3>
+                                    <canvas id="recent-scores-chart"></canvas>
+                                </div>
+                            </div>
+                             <div class="card mt-8">
+                                <h3 class="text-2xl font-bold text-slate-800 mb-4 title-font">Latest Submissions</h3>
+                                <div id="latest-submissions-list" class="space-y-2">
+                                    <!-- Submissions will be injected here -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Manage Questions View -->
+                        <div id="admin-questions-view" class="admin-view hidden">
+                            <div class="card">
+                                <div class="flex flex-wrap justify-between items-center mb-4 gap-4">
+                                <h3 class="text-2xl font-bold text-slate-800 title-font">Proshno Bebosthapona</h3>
+                                <div class="flex gap-2">
+                                    <button id="add-question-button" class="action-button !w-auto !text-base !p-2">Notun Proshno</button>
+                                    <button id="bulk-import-button" class="action-button !w-auto !text-base !p-2 bg-teal-600">Bulk Import</button>
+                                </div>
+                                </div>
+                                <div class="flex flex-wrap gap-4 mb-4">
+                                    <select id="filter-category" class="input-field flex-grow"></select>
+                                    <select id="filter-difficulty" class="input-field flex-grow">
+                                        <option value="">Shob Difficulty</option>
+                                        <option value="Easy">Easy</option>
+                                        <option value="Medium">Medium</option>
+                                        <option value="Hard">Hard</option>
+                                    </select>
+                                </div>
+                                <div class="overflow-x-auto">
+                                <table id="questions-table" class="admin-table"></table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Other Admin Views follow the same pattern -->
+                        <div id="admin-categories-view" class="admin-view hidden">
+                            <div class="card">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h3 class="text-2xl font-bold text-slate-800 title-font">Category Bebosthapona</h3>
+                                    <button id="add-category-button" class="action-button !w-auto !text-base !p-2">Notun Category</button>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table id="categories-table" class="admin-table"></table>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="admin-events-view" class="admin-view hidden">
+                            <div class="card">
+                                <div class="flex justify-between items-center mb-4">
+                                    <h3 class="text-2xl font-bold text-slate-800 title-font">Event Bebosthapona</h3>
+                                    <button id="add-event-button" class="action-button !w-auto !text-base !p-2">Notun Event Toiri</button>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table id="events-table" class="admin-table"></table>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="admin-participants-view" class="admin-view hidden">
+                            <div class="card">
+                                <h3 class="text-2xl font-bold text-slate-800 mb-4 title-font">Onshogrohonkari Bebosthapona</h3>
+                                <input type="text" id="participants-search" class="input-field" placeholder="Naam ba Roll diye khujun...">
+                                <div class="overflow-x-auto">
+                                <table id="participants-table" class="admin-table"></table>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="admin-results-view" class="admin-view hidden">
+                            <div class="card">
+                                <h3 class="text-2xl font-bold text-slate-800 mb-4 title-font">Shob Folafol</h3>
+                                <input type="text" id="results-search" class="input-field" placeholder="Naam ba Roll diye khujun...">
+                                <div class="overflow-x-auto">
+                                <table id="all-results-table" class="admin-table"></table>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="admin-settings-view" class="admin-view hidden">
+                            <div class="card">
+                                <h3 class="text-2xl font-bold text-slate-800 mb-4 title-font">Quiz Settings</h3>
+                                <form id="settings-form" class="space-y-4">
+                                <div>
+                                    <label class="font-bold">Quiz Title</label>
+                                    <input type="text" id="form-quizTitle" class="input-field">
+                                </div>
+                                <div>
+                                    <label class="font-bold">Quiz Subtitle</label>
+                                    <input type="text" id="form-quizSubtitle" class="input-field">
+                                </div>
+                                <div>
+                                    <label class="font-bold">Logo URL</label>
+                                    <input type="text" id="form-logoUrl" class="input-field" placeholder="https://example.com/logo.png">
+                                </div>
+                                <div>
+                                    <label class="font-bold">Nirdeshaboli 1</label>
+                                    <input type="text" id="form-instruction1" class="input-field">
+                                </div>
+                                <div>
+                                    <label class="font-bold">Nirdeshaboli 2</label>
+                                    <input type="text" id="form-instruction2" class="input-field">
+                                </div>
+                                <div>
+                                    <label class="font-bold">Notun Admin Password</label>
+                                    <input type="password" id="form-adminPassword" class="input-field" placeholder="Poriborton na korte chaile khali rakhun">
+                                </div>
+                                <button type="submit" id="save-settings-button" class="action-button">
+                                    <span class="button-text">Save Settings</span>
+                                    <div class="spinner button-spinner hidden"></div>
+                                </button>
+                                </form>
+                            </div>
+                             <div class="card mt-8 !border-red-500 !shadow-red-300/50">
+                                <h3 class="text-2xl font-bold text-red-700 mb-4 title-font">Danger Zone</h3>
+                                <div class="space-y-4">
+                                    <p class="text-slate-600">Ei action-gulo sthayi bhabe data muche felbe. Savdhanতার sathe korun.</p>
+                                    <button id="clear-participants-button" class="action-button !bg-red-600">Clear All Participants</button>
+                                    <button id="clear-questions-button" class="action-button !bg-red-600">Clear All Questions</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+            
+            <footer class="text-center mt-16 pt-8">
+                <p class="text-sm font-bold text-slate-600">Copyright Reserved © 2025 | Fahad Bin Mamun</p>
+                <p><a href="#" id="admin-panel-link" class="text-sm text-sky-600 hover:underline">Admin Panel</a></p>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="main-modal" class="modal-backdrop hidden">
+        <div id="modal-content" class="modal-content card w-11/12 max-w-2xl">
+            <!-- Modal content will be injected here -->
+        </div>
+    </div>
+    
+    <script>
+        // --- SCRIPT_URL placeholder ---
+        // IMPORTANT: Replace this with your own Google Apps Script Web App URL after deployment.
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzEbXYkDlO6gXR8cSfrQl9ZrNcutE3gIzTO1G47T68YI2oSvANiUTWPS2521QMKzKq0bA/exec';
+
+        // --- DOM ELEMENTS ---
+        const pageContent = document.getElementById('page-content');
+        const initialLoadingSection = document.getElementById('initial-loading-section');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const loadingText = document.getElementById('loading-text');
+
+        // Other DOM elements
+        const pageTitle = document.getElementById('page-title');
+        const quizLogo = document.getElementById('quiz-logo');
+        const quizTitle = document.getElementById('quiz-title');
+        const quizSubtitle = document.getElementById('quiz-subtitle');
+        const instructionsList = document.getElementById('instructions-list');
+        const mainContent = document.getElementById('main-content');
+        const loginSection = document.getElementById('login-section');
+        const categorySection = document.getElementById('category-section');
+        const quizSection = document.getElementById('quiz-section');
+        const resultSection = document.getElementById('result-section');
+        const answerReviewSection = document.getElementById('answer-review-section');
+        const adminLoginSection = document.getElementById('admin-login-section');
+        const adminPanelSection = document.getElementById('admin-panel-section');
+        const activeEventsSection = document.getElementById('active-events-section');
+        const studentRollInput = document.getElementById('student-roll');
+        const pinInput = document.getElementById('pin-input');
+        const loginButton = document.getElementById('login-button');
+        const errorMessage = document.getElementById('error-message');
+        const categoryList = document.getElementById('category-list');
+        const questionNumberSpan = document.getElementById('question-number');
+        const totalQuestionsSpan = document.getElementById('total-questions');
+        const questionImage = document.getElementById('question-image');
+        const questionTextElement = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const currentScoreSpan = document.getElementById('current-score');
+        const feedbackElement = document.getElementById('feedback');
+        const timerSpan = document.getElementById('timer');
+        const progressBar = document.getElementById('progress-bar');
+        const participantNameSpan = document.getElementById('participant-name');
+        const participantRollSpan = document.getElementById('participant-roll');
+        const finalScoreSpan = document.getElementById('final-score');
+        const finalTotalSpan = document.getElementById('final-total');
+        const timeTakenSpan = document.getElementById('time-taken');
+        const accuracySpan = document.getElementById('accuracy');
+        const submissionStatus = document.getElementById('submission-status');
+        const toggleReviewButton = document.getElementById('toggle-review-button');
+        const backToHomeButton = document.getElementById('back-to-home-button');
+        const reviewContainer = document.getElementById('review-container');
+        const resultChartCanvas = document.getElementById('result-chart');
+        const adminPanelLink = document.getElementById('admin-panel-link');
+        const adminPasswordInput = document.getElementById('admin-password');
+        const adminLoginButton = document.getElementById('admin-login-button');
+        const adminErrorMessage = document.getElementById('admin-error-message');
+        const adminNavButtons = document.querySelectorAll('.admin-nav-button');
+        const adminViewsContainer = document.getElementById('admin-views-container');
+        const statTotalParticipants = document.getElementById('stat-total-participants');
+        const statTotalQuizzes = document.getElementById('stat-total-quizzes');
+        const statTotalQuestions = document.getElementById('stat-total-questions');
+        const statTotalCategories = document.getElementById('stat-total-categories');
+        const categoryPieChartCanvas = document.getElementById('category-pie-chart');
+        const recentScoresChartCanvas = document.getElementById('recent-scores-chart');
+        const latestSubmissionsList = document.getElementById('latest-submissions-list');
+        const addQuestionButton = document.getElementById('add-question-button');
+        const bulkImportButton = document.getElementById('bulk-import-button');
+        const filterCategory = document.getElementById('filter-category');
+        const filterDifficulty = document.getElementById('filter-difficulty');
+        const questionsTable = document.getElementById('questions-table');
+        const addCategoryButton = document.getElementById('add-category-button');
+        const categoriesTable = document.getElementById('categories-table');
+        const addEventButton = document.getElementById('add-event-button');
+        const eventsTable = document.getElementById('events-table');
+        const participantsSearchInput = document.getElementById('participants-search');
+        const participantsTable = document.getElementById('participants-table');
+        const resultsSearchInput = document.getElementById('results-search');
+        const allResultsTable = document.getElementById('all-results-table');
+        const settingsForm = document.getElementById('settings-form');
+        const saveSettingsButton = document.getElementById('save-settings-button');
+        const mainModal = document.getElementById('main-modal');
+        const modalContent = document.getElementById('modal-content');
+
+        // --- Global State ---
+        let siteSettings = {};
+        let studentInfo = {};
+        let timerInterval;
+        let submittedAnswers = [];
+        let allQuestions = [];
+        let currentQuizQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let quizStartTime;
+        let unansweredCount = 0;
+        let resultChart;
+        let categoryPieChart;
+        let recentScoresChart;
+        let currentQuizMode = { type: 'category', id: null }; // type: 'category' or 'event'
+
+        // Admin State
+        let adminData = {
+            participants: [],
+            results: [],
+            questions: [],
+            categories: [],
+            events: []
+        };
+
+        // --- Initial Load ---
+        document.addEventListener('DOMContentLoaded', initialize);
+
+        async function initialize() {
+            createBackgroundShapes();
+            const response = await apiCall('getInitialData');
+            
+            initialLoadingSection.classList.add('hidden');
+            pageContent.classList.remove('hidden');
+
+            if (response && response.status === 'success') {
+                siteSettings = response.data.settings;
+                adminData.categories = response.data.categories;
+                applySettings();
+                displayActiveEvents(response.data.activeEvents);
+                showSection('login-section');
+            } else {
+                showError("Could not load site settings. Please check the connection and try again.");
+            }
+        }
+        
+        // --- Loading Functions ---
+        function showOverlayLoader(isLoading, text = 'Loading...') {
+            loadingText.textContent = text;
+            loadingOverlay.classList.toggle('hidden', !isLoading);
+        }
+        
+        function toggleButtonLoading(button, isLoading) {
+            const buttonText = button.querySelector('.button-text');
+            const spinner = button.querySelector('.spinner');
+            
+            button.disabled = isLoading;
+            if (buttonText) buttonText.classList.toggle('hidden', isLoading);
+            if (spinner) spinner.classList.toggle('hidden', !isLoading);
+        }
+
+
+        function showSection(sectionId) {
+            document.querySelectorAll('#main-content > div').forEach(sec => sec.classList.add('hidden'));
+            const sectionToShow = document.getElementById(sectionId);
+            if (sectionToShow) {
+                sectionToShow.classList.remove('hidden');
+            }
+        }
+
+        // --- API Communication ---
+        async function apiCall(action, data = {}) {
+            if (!SCRIPT_URL) {
+                const errorMsg = "Developer Error: SCRIPT_URL is not set in script.js.";
+                showError(errorMsg);
+                console.error(errorMsg);
+                return { status: 'error', message: 'Script URL not configured.' };
+            }
+
+            const payload = { action, ...data };
+            try {
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                });
+                if (!response.ok) throw new Error(`Network response was not ok: ${response.statusText}`);
+                return await response.json();
+            } catch (error) {
+                console.error('API Call Error:', error);
+                const errorMessageText = 'Connection to the server failed. Please check your internet connection and try again.';
+                showError(errorMessageText);
+                return { status: 'error', message: errorMessageText };
+            }
+        }
+
+        // --- UI & General Functions ---
+        function applySettings() {
+            pageTitle.textContent = siteSettings.quizTitle || 'Online Quiz Platform';
+            quizTitle.textContent = siteSettings.quizTitle || 'Quiz Adventure';
+            quizSubtitle.textContent = siteSettings.quizSubtitle || 'Test Your Wits and Wisdom!';
+            if (siteSettings.logoUrl) {
+                quizLogo.src = siteSettings.logoUrl;
+                quizLogo.classList.remove('hidden');
+            } else {
+                quizLogo.classList.add('hidden');
+            }
+            instructionsList.innerHTML = `
+                <li>${siteSettings.instruction1 || 'You have one chance to complete the adventure!'}</li>
+                <li>${siteSettings.instruction2 || 'Each question has a 35-second time limit. Be quick!'}</li>
+            `;
+        }
+
+        function showError(message, isAdmin = false) {
+            const errorElement = isAdmin ? adminErrorMessage : errorMessage;
+            errorElement.textContent = `Oops! ${message}`;
+            errorElement.classList.remove('hidden');
+        }
+
+        function createBackgroundShapes() {
+            const container = document.querySelector('.shape-container');
+            if (container.children.length > 0) return; // Don't create shapes if they already exist
+            const colors = ['#38bdf8', '#22d3ee', '#67e8f9', '#a5f3fc'];
+            for (let i = 0; i < 15; i++) {
+                const shape = document.createElement('div');
+                shape.className = 'shape';
+                shape.style.setProperty('--color', colors[Math.floor(Math.random() * colors.length)]);
+                shape.style.width = `${Math.random() * 120 + 40}px`;
+                shape.style.height = shape.style.width;
+                shape.style.left = `${Math.random() * 100}%`;
+                shape.style.animationDelay = `${Math.random() * 35}s`;
+                shape.style.setProperty('--start-x', `${Math.random() * 80 - 40}vw`);
+                shape.style.setProperty('--end-x', `${Math.random() * 80 - 40}vw`);
+                container.appendChild(shape);
+            }
+        }
+
+        // --- User Flow ---
+        async function handleLogin() {
+            const roll = studentRollInput.value.trim();
+            const pin = pinInput.value.trim();
+            if (!roll || !pin) {
+                showError("Participant ID and Access Code are required!");
+                return;
+            }
+            toggleButtonLoading(loginButton, true);
+            errorMessage.classList.add('hidden');
+
+            const response = await apiCall('verifyLogin', { roll, pin });
+            toggleButtonLoading(loginButton, false);
+            
+            if (response.status === 'success') {
+                studentInfo = { name: response.data.name, roll: roll };
+                if (currentQuizMode.type === 'category') {
+                    displayCategorySelection();
+                } else if (currentQuizMode.type === 'event') {
+                    getQuestionsFromServer(currentQuizMode.id.category, currentQuizMode.id.name);
+                }
+            } else {
+                showError(response.message);
+            }
+        }
+
+        function displayCategorySelection() {
+            categoryList.innerHTML = '';
+            // *** BUG FIX: Check if categories exist ***
+            if (adminData.categories && adminData.categories.length > 0) {
+                adminData.categories.forEach(cat => {
+                    const button = document.createElement('button');
+                    button.className = 'action-button';
+                    button.textContent = cat.name;
+                    button.onclick = () => {
+                        currentQuizMode = { type: 'category', id: cat.name };
+                        getQuestionsFromServer(cat.name);
+                    };
+                    categoryList.appendChild(button);
+                });
+            } else {
+                // Inform user if no categories are available
+                categoryList.innerHTML = `<p class="text-center text-xl text-slate-600 col-span-1 md:col-span-2">Kono quiz category ekhono toiri kora hoyni. Admin ke anurodh kora hocche category toiri korar jonno.</p>`;
+            }
+            showSection('category-section');
+        }
+
+
+        function displayActiveEvents(events) {
+            activeEventsSection.innerHTML = '';
+            if (events && events.length > 0) {
+                events.forEach(event => {
+                    const eventCard = document.createElement('div');
+                    eventCard.className = 'card !border-amber-400 !shadow-amber-300/50 hover:!shadow-amber-400/50 cursor-pointer';
+                    eventCard.innerHTML = `
+                        <h3 class="text-2xl title-font text-amber-600">Active Event: ${event.name}</h3>
+                        <p class="text-slate-600">Sesh hobe: ${new Date(event.endDate).toLocaleString()}</p>
+                        <p class="text-slate-700 font-semibold mt-2">Event-e join korte ekhane click korun!</p>
+                    `;
+                    eventCard.onclick = () => {
+                        document.querySelectorAll('#active-events-section .card').forEach(c => c.classList.remove('!bg-amber-100'));
+                        eventCard.classList.add('!bg-amber-100');
+                        currentQuizMode = { type: 'event', id: { name: event.name, category: event.category, leaderboard: event.leaderboardSheetName } };
+                    };
+                    activeEventsSection.appendChild(eventCard);
+                });
+            }
+        }
+
+        async function getQuestionsFromServer(category, eventName = null) {
+            showOverlayLoader(true, 'Proshno load hocche...');
+            const response = await apiCall('getQuestions', { category });
+            showOverlayLoader(false);
+
+            if (response.status === 'success' && response.data.length > 0) {
+                allQuestions = response.data;
+                startQuiz(eventName);
+            } else {
+                showError(response.message || "Ei category-r jonno kono proshno paoa jayni!");
+                showSection('category-section'); // Go back to category selection
+            }
+        }
+
+        function startQuiz(eventName = null) {
+            // Reset state
+            score = 0;
+            currentQuestionIndex = 0;
+            unansweredCount = 0;
+            submittedAnswers = [];
+            currentScoreSpan.textContent = score;
+            
+            // Shuffle and slice questions
+            const QUESTIONS_PER_QUIZ = 20;
+            currentQuizQuestions = allQuestions.sort(() => 0.5 - Math.random()).slice(0, Math.min(QUESTIONS_PER_QUIZ, allQuestions.length));
+            totalQuestionsSpan.textContent = currentQuizQuestions.length;
+            
+            quizStartTime = new Date();
+            showSection('quiz-section');
+            loadQuestion();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            const TIME_PER_QUESTION = 35;
+            let timeLeft = TIME_PER_QUESTION;
+            timerSpan.textContent = timeLeft;
+            progressBar.style.width = '100%';
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerSpan.textContent = timeLeft;
+                progressBar.style.width = `${(timeLeft / TIME_PER_QUESTION) * 100}%`;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    unansweredCount++;
+                    handleAnswer(null, "No Answer (Time Out)");
+                }
+            }, 1000);
+        }
+
+        function loadQuestion() {
+            if (currentQuestionIndex >= currentQuizQuestions.length) {
+                showResult();
+                return;
+            }
+            const questionData = currentQuizQuestions[currentQuestionIndex];
+            questionNumberSpan.textContent = currentQuestionIndex + 1;
+            questionTextElement.textContent = questionData.question;
+            
+            if (questionData.imageUrl) {
+                questionImage.src = questionData.imageUrl;
+                questionImage.classList.remove('hidden');
+            } else {
+                questionImage.classList.add('hidden');
+            }
+
+            optionsContainer.innerHTML = '';
+            feedbackElement.classList.add('hidden');
+            const shuffledOptions = [...questionData.options].sort(() => 0.5 - Math.random());
+            shuffledOptions.forEach(optionText => {
+                const button = document.createElement('button');
+                button.className = 'option-button';
+                button.textContent = optionText;
+                button.addEventListener('click', () => handleAnswer(button, optionText));
+                optionsContainer.appendChild(button);
+            });
+            startTimer();
+        }
+
+        function handleAnswer(button, selectedOptionText) {
+            if (optionsContainer.querySelector('.disabled')) return;
+            clearInterval(timerInterval);
+
+            const questionData = currentQuizQuestions[currentQuestionIndex];
+            const correctOptionText = questionData.answer;
+
+            document.querySelectorAll('#options-container .option-button').forEach(btn => {
+                btn.classList.add('disabled');
+                if (btn.textContent === correctOptionText) btn.classList.add('correct');
+            });
+
+            submittedAnswers.push({
+                question: questionData.question,
+                userAnswer: selectedOptionText,
+                correctAnswer: correctOptionText,
+                explanation: questionData.explanation
+            });
+
+            if (selectedOptionText === correctOptionText) {
+                score++;
+                currentScoreSpan.textContent = score;
+                if (button) button.classList.add('correct');
+                feedbackElement.textContent = "Chomotkar!";
+                feedbackElement.style.color = '#22c55e';
+            } else {
+                if (button) button.classList.add('incorrect');
+                feedbackElement.textContent = `Bhul Hoyeche!`;
+                feedbackElement.style.color = '#ef4444';
+            }
+            feedbackElement.classList.remove('hidden');
+
+            const FEEDBACK_DELAY_MS = 1500;
+            setTimeout(() => {
+                currentQuestionIndex++;
+                loadQuestion();
+            }, FEEDBACK_DELAY_MS);
+        }
+
+        async function showResult() {
+            showSection('result-section');
+            const quizEndTime = new Date();
+            const timeDiffSeconds = Math.round((quizEndTime - quizStartTime) / 1000);
+            const minutes = Math.floor(timeDiffSeconds / 60);
+            const seconds = timeDiffSeconds % 60;
+            const accuracy = currentQuizQuestions.length > 0 ? ((score / currentQuizQuestions.length) * 100).toFixed(1) : 0;
+
+            participantNameSpan.textContent = studentInfo.name || 'N/A';
+            participantRollSpan.textContent = studentInfo.roll || 'N/A';
+            timeTakenSpan.textContent = `${minutes}m ${seconds}s`;
+            accuracySpan.textContent = accuracy;
+            finalScoreSpan.textContent = score;
+            finalTotalSpan.textContent = currentQuizQuestions.length;
+
+            displayAnswerReview();
+            displayResultChart(score, currentQuizQuestions.length - score - unansweredCount, unansweredCount);
+
+            submissionStatus.textContent = 'Tomar folafol save kora hocche...';
+            submissionStatus.style.color = '#0ea5e9';
+
+            const resultPayload = {
+                studentName: studentInfo.name,
+                studentRoll: studentInfo.roll,
+                totalScore: score,
+                totalQuestions: currentQuizQuestions.length,
+                accuracy: accuracy,
+                timeTaken: `${minutes}m ${seconds}s`,
+                quizResultsJSON: JSON.stringify(submittedAnswers),
+                quizMode: currentQuizMode
+            };
+
+            const response = await apiCall('submitResult', resultPayload);
+
+            if (response.status === 'success') {
+                submissionStatus.textContent = 'Folafol save hoyeche!';
+                submissionStatus.style.color = '#22c55e';
+            } else {
+                submissionStatus.textContent = 'Save kora jayni: ' + (response.message || 'Ojana truti');
+                submissionStatus.style.color = '#ef4444';
+            }
+        }
+
+        function displayResultChart(correct, incorrect, unanswered) {
+            if (resultChart) resultChart.destroy();
+            resultChart = new Chart(resultChartCanvas, {
+                type: 'bar',
+                data: {
+                    labels: ['Sothik', 'Bhul', 'Na Deya Uttar'],
+                    datasets: [{
+                        label: 'Answers',
+                        data: [correct, incorrect, unanswered],
+                        backgroundColor: ['#22c55e', '#ef4444', '#a1a1aa'],
+                        borderRadius: 8,
+                    }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                }
+            });
+        }
+
+        function displayAnswerReview() {
+            reviewContainer.innerHTML = '';
+            submittedAnswers.forEach((result, index) => {
+                const isCorrect = result.userAnswer === result.correctAnswer;
+                const reviewBlock = document.createElement('div');
+                reviewBlock.className = 'card p-4';
+                reviewBlock.innerHTML = `
+                    <p class="font-bold text-lg text-slate-800">${index + 1}. ${result.question}</p>
+                    <p class="mt-2 font-bold ${isCorrect ? 'text-green-600' : 'text-red-600'}">Tomar deya uttor: ${result.userAnswer || 'N/A'}</p>
+                    ${!isCorrect ? `<p class="mt-1 font-bold text-green-600">Sothik uttor: ${result.correctAnswer}</p>` : ''}
+                    <p class="mt-2 text-slate-600 border-t-2 border-dashed border-slate-400 pt-2"><strong>Bekkhya:</strong> ${result.explanation || 'N/A'}</p>`;
+                reviewContainer.appendChild(reviewBlock);
+            });
+        }
+
+        // --- Admin Panel ---
+        function showAdminLogin() {
+            showSection('admin-login-section');
+        }
+
+        async function handleAdminLogin() {
+            const password = adminPasswordInput.value;
+            if (!password) {
+                showError('Password dite hobe.', true);
+                return;
+            }
+            toggleButtonLoading(adminLoginButton, true);
+            adminErrorMessage.classList.add('hidden');
+
+            const response = await apiCall('adminLogin', { password });
+            toggleButtonLoading(adminLoginButton, false);
+
+            if (response.status === 'success') {
+                showSection('admin-panel-section');
+                loadAdminData();
+            } else {
+                showError(response.message, true);
+            }
+        }
+
+        async function loadAdminData() {
+            showOverlayLoader(true, 'Admin data load hocche...');
+            const response = await apiCall('getAdminData');
+            showOverlayLoader(false);
+
+            if (response.status === 'success') {
+                adminData = response.data;
+                siteSettings = response.data.settings; // Ensure admin has latest settings
+                populateAdminDashboard();
+                populateAllAdminTables();
+                populateSettingsForm();
+            } else {
+                alert('Admin data load kora jayni: ' + response.message);
+            }
+        }
+
+        function switchAdminView(targetViewId) {
+            document.querySelectorAll('.admin-view').forEach(view => view.classList.add('hidden'));
+            document.getElementById(targetViewId).classList.remove('hidden');
+            adminNavButtons.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.target === targetViewId);
+            });
+        }
+
+        function populateAdminDashboard() {
+            const { results, participants, questions, categories } = adminData;
+            statTotalParticipants.textContent = participants.length;
+            statTotalQuizzes.textContent = results.length;
+            statTotalQuestions.textContent = questions.length;
+            statTotalCategories.textContent = categories.length;
+            
+            // Category Pie Chart
+            const categoryCounts = questions.reduce((acc, q) => {
+                acc[q.category] = (acc[q.category] || 0) + 1;
+                return acc;
+            }, {});
+
+            if (categoryPieChart) categoryPieChart.destroy();
+            categoryPieChart = new Chart(categoryPieChartCanvas, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(categoryCounts),
+                    datasets: [{
+                        data: Object.values(categoryCounts),
+                        backgroundColor: ['#38bdf8', '#22d3ee', '#67e8f9', '#a5f3fc', '#0e7490', '#155e75'],
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'top' } } }
+            });
+
+            // Recent Scores Bar Chart
+            const recentResults = results.slice(0, 5).reverse();
+            if(recentScoresChart) recentScoresChart.destroy();
+            recentScoresChart = new Chart(recentScoresChartCanvas, {
+                type: 'bar',
+                data: {
+                    labels: recentResults.map(r => r.name),
+                    datasets: [{
+                        label: 'Score',
+                        data: recentResults.map(r => r.score),
+                        backgroundColor: '#38bdf8',
+                        borderRadius: 4,
+                    }]
+                },
+                options: {
+                    scales: { y: { beginAtZero: true } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // Latest Submissions List
+            latestSubmissionsList.innerHTML = '';
+            if(results.length > 0) {
+                results.slice(0, 5).forEach(r => {
+                    const li = document.createElement('div');
+                    li.className = 'p-2 border-b border-slate-200';
+                    li.innerHTML = `<strong>${r.name}</strong> just scored <strong>${r.score}/${r.totalQuestions}</strong>. <span class="text-sm text-slate-500 float-right">${new Date(r.timestamp).toLocaleTimeString()}</span>`;
+                    latestSubmissionsList.appendChild(li);
+                });
+            } else {
+                latestSubmissionsList.innerHTML = `<p class="text-center text-slate-500 p-4">Ekhono kono quiz submit kora hoyni.</p>`;
+            }
+        }
+
+        function populateAllAdminTables() {
+            renderParticipantsTable();
+            renderResultsTable();
+            renderQuestionsTable();
+            renderCategoriesTable();
+            renderEventsTable();
+            populateFilterDropdowns();
+        }
+
+        // Render functions for each admin table
+        function renderParticipantsTable(searchTerm = '') {
+            const filtered = adminData.participants.filter(p => p.name.toLowerCase().includes(searchTerm) || p.roll.toString().includes(searchTerm));
+            let html = '<thead><tr><th>Roll</th><th>Naam</th><th>Status</th><th>Action</th></tr></thead><tbody>';
+            if (filtered.length > 0) {
+                filtered.forEach(p => {
+                    html += `<tr>
+                        <td>${p.roll}</td><td>${p.name}</td>
+                        <td><span class="font-bold ${p.status === 'USED' ? 'text-red-500' : 'text-green-500'}">${p.status}</span></td>
+                        <td class="action-cell">${p.status === 'USED' ? `<button class="action-button !p-2 !text-sm" onclick="resetParticipant('${p.roll}')">Reset</button>` : ''}</td>
+                    </tr>`;
+                });
+            } else {
+                html += '<tr><td colspan="4" class="text-center">Kono participant paoa jayni.</td></tr>';
+            }
+            participantsTable.innerHTML = html + '</tbody>';
+        }
+
+        function renderResultsTable(searchTerm = '') {
+            const filtered = adminData.results.filter(r => r.name.toLowerCase().includes(searchTerm) || r.roll.toString().includes(searchTerm));
+            let html = '<thead><tr><th>Shomoy</th><th>Naam</th><th>Roll</th><th>Score</th><th>Sothik Uttarer Haar</th><th>Shomoy Legeche</th></tr></thead><tbody>';
+            if (filtered.length > 0) {
+                filtered.forEach(r => {
+                    html += `<tr>
+                        <td>${new Date(r.timestamp).toLocaleString()}</td><td>${r.name}</td><td>${r.roll}</td>
+                        <td>${r.score} / ${r.totalQuestions}</td><td>${r.accuracy}%</td><td>${r.timeTaken}</td>
+                    </tr>`;
+                });
+            } else {
+                html += '<tr><td colspan="6" class="text-center">Kono folafol paoa jayni.</td></tr>';
+            }
+            allResultsTable.innerHTML = html + '</tbody>';
+        }
+
+        function renderQuestionsTable() {
+            const categoryFilter = filterCategory.value;
+            const difficultyFilter = filterDifficulty.value;
+            const filtered = adminData.questions.filter(q => 
+                (categoryFilter ? q.category === categoryFilter : true) &&
+                (difficultyFilter ? q.difficulty === difficultyFilter : true)
+            );
+
+            let html = '<thead><tr><th>Proshno</th><th>Category</th><th>Difficulty</th><th>Sothik Uttar</th><th class="action-cell">Actions</th></tr></thead><tbody>';
+            if (filtered.length > 0) {
+                filtered.forEach(q => {
+                    html += `<tr>
+                        <td class="w-1/2">${q.question}</td>
+                        <td>${q.category}</td>
+                        <td>${q.difficulty}</td>
+                        <td>${q.answer}</td>
+                        <td class="action-cell">
+                            <div class="flex gap-2">
+                                <button class="action-button !p-2 !text-sm !w-auto bg-amber-500" onclick="openQuestionModalForEdit(${q.id})">Edit</button>
+                                <button class="action-button !p-2 !text-sm !w-auto bg-red-600" onclick="deleteItem('question', ${q.id})">Delete</button>
+                            </div>
+                        </td>
+                    </tr>`;
+                });
+            } else {
+                html += '<tr><td colspan="5" class="text-center">Kono proshno paoa jayni.</td></tr>';
+            }
+            questionsTable.innerHTML = html + '</tbody>';
+        }
+
+        function renderCategoriesTable() {
+            let html = '<thead><tr><th>Naam</th><th class="action-cell">Actions</th></tr></thead><tbody>';
+            if (adminData.categories.length > 0) {
+                adminData.categories.forEach(c => {
+                    html += `<tr>
+                        <td>${c.name}</td>
+                        <td class="action-cell">
+                            <div class="flex gap-2">
+                                <button class="action-button !p-2 !text-sm !w-auto bg-amber-500" onclick="openCategoryModalForEdit(${c.id}, '${c.name}')">Edit</button>
+                                <button class="action-button !p-2 !text-sm !w-auto bg-red-600" onclick="deleteItem('category', ${c.id})">Delete</button>
+                            </div>
+                        </td>
+                    </tr>`;
+                });
+            } else {
+                html += '<tr><td colspan="2" class="text-center">Kono category paoa jayni.</td></tr>';
+            }
+            categoriesTable.innerHTML = html + '</tbody>';
+        }
+
+        function renderEventsTable() {
+            let html = '<thead><tr><th>Naam</th><th>Category</th><th>Shuru</th><th>Sesh</th><th>Status</th><th class="action-cell">Actions</th></tr></thead><tbody>';
+            if (adminData.events.length > 0) {
+                adminData.events.forEach(e => {
+                    const now = new Date();
+                    const start = new Date(e.startDate);
+                    const end = new Date(e.endDate);
+                    let status;
+                    if (now < start) status = '<span class="font-bold text-blue-600">Upcoming</span>';
+                    else if (now > end) status = '<span class="font-bold text-gray-500">Finished</span>';
+                    else status = '<span class="font-bold text-green-600">Active</span>';
+
+                    html += `<tr>
+                        <td>${e.name}</td>
+                        <td>${e.category}</td>
+                        <td>${start.toLocaleString()}</td>
+                        <td>${end.toLocaleString()}</td>
+                        <td>${status}</td>
+                        <td class="action-cell">
+                            <div class="flex gap-2">
+                                <button class="action-button !p-2 !text-sm !w-auto bg-amber-500" onclick='openEventModalForEdit(${JSON.stringify(e)})'>Edit</button>
+                                <button class="action-button !p-2 !text-sm !w-auto bg-red-600" onclick="deleteItem('event', ${e.id})">Delete</button>
+                            </div>
+                        </td>
+                    </tr>`;
+                });
+            } else {
+                html += '<tr><td colspan="6" class="text-center">Kono event paoa jayni.</td></tr>';
+            }
+            eventsTable.innerHTML = html + '</tbody>';
+        }
+
+        function populateFilterDropdowns() {
+            filterCategory.innerHTML = '<option value="">Shob Category</option>';
+            adminData.categories.forEach(c => {
+                filterCategory.innerHTML += `<option value="${c.name}">${c.name}</option>`;
+            });
+        }
+
+        // --- Admin Actions (Reset, Delete) ---
+        async function resetParticipant(roll) {
+            if (!confirm(`Apni ki ${roll} number roll-er status reset korte nishchit?`)) return;
+            showOverlayLoader(true, 'Status reset kora hocche...');
+            const response = await apiCall('resetParticipantStatus', { roll });
+            showOverlayLoader(false);
+            if (response.status === 'success') {
+                alert('Status reset hoyeche!');
+                loadAdminData();
+            } else {
+                alert('Reset kora jayni: ' + response.message);
+            }
+        }
+
+        async function deleteItem(type, id) {
+            if (!confirm(`Apni ki ei ${type}-ti sthayi bhabe muche felte nishchit?`)) return;
+            showOverlayLoader(true, `${type} delete kora hocche...`);
+            const actionMap = {
+                question: 'deleteQuestion',
+                category: 'deleteCategory',
+                event: 'deleteEvent',
+            };
+            const response = await apiCall(actionMap[type], { id });
+            showOverlayLoader(false);
+            if (response.status === 'success') {
+                alert(`${type.charAt(0).toUpperCase() + type.slice(1)} delete hoyeche!`);
+                loadAdminData();
+            } else {
+                alert(`${type} delete kora jayni: ` + response.message);
+            }
+        }
+
+        // --- Modals and Forms ---
+        function openModal(title, contentHTML) {
+            modalContent.innerHTML = `
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-3xl title-font text-sky-700">${title}</h2>
+                    <button onclick="closeModal()" class="text-3xl font-bold text-red-500">&times;</button>
+                </div>
+                ${contentHTML}
+            `;
+            mainModal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            mainModal.classList.add('hidden');
+        }
+        
+        // --- Category Modal Functions ---
+        function openCategoryModalForAdd() {
+            const content = `
+                <form id="modal-form">
+                    <input type="hidden" id="form-id" value="">
+                    <div>
+                        <label class="font-bold">Category-r Naam</label>
+                        <input type="text" id="form-name" class="input-field" required>
+                    </div>
+                    <div class="flex gap-4 mt-6">
+                        <button type="button" onclick="closeModal()" class="action-button bg-gray-500">Cancel</button>
+                        <button type="submit" class="action-button">
+                            <span class="button-text">Save Category</span>
+                            <div class="spinner button-spinner hidden"></div>
+                        </button>
+                    </div>
+                </form>
+            `;
+            openModal('Notun Category Jukto Korun', content);
+            document.getElementById('modal-form').onsubmit = handleCategoryFormSubmit;
+        }
+
+        function openCategoryModalForEdit(id, name) {
+            const content = `
+                <form id="modal-form">
+                    <input type="hidden" id="form-id" value="${id}">
+                    <div>
+                        <label class="font-bold">Category-r Naam</label>
+                        <input type="text" id="form-name" class="input-field" value="${name}" required>
+                    </div>
+                    <div class="flex gap-4 mt-6">
+                        <button type="button" onclick="closeModal()" class="action-button bg-gray-500">Cancel</button>
+                        <button type="submit" class="action-button">
+                            <span class="button-text">Update Category</span>
+                            <div class="spinner button-spinner hidden"></div>
+                        </button>
+                    </div>
+                </form>
+            `;
+            openModal('Category Edit Korun', content);
+            document.getElementById('modal-form').onsubmit = handleCategoryFormSubmit;
+        }
+
+        async function handleCategoryFormSubmit(event) {
+            event.preventDefault();
+            const form = event.target;
+            const saveButton = form.querySelector('button[type="submit"]');
+            toggleButtonLoading(saveButton, true);
+
+            const categoryData = {
+                id: document.getElementById('form-id').value,
+                name: document.getElementById('form-name').value,
+            };
+
+            const action = categoryData.id ? 'updateCategory' : 'addCategory';
+            const response = await apiCall(action, { data: categoryData });
+
+            toggleButtonLoading(saveButton, false);
+            if (response.status === 'success') {
+                alert('Category save hoyeche!');
+                closeModal();
+                loadAdminData();
+            } else {
+                alert('Category save kora jayni: ' + response.message);
+            }
+        }
+
+        // --- Question Modal Functions ---
+        function openQuestionModalForEdit(id) {
+            const q = adminData.questions.find(q => q.id === id);
+            if (!q) return;
+            let categoryOptions = adminData.categories.map(c => `<option value="${c.name}" ${q.category === c.name ? 'selected' : ''}>${c.name}</option>`).join('');
+            const content = `
+                <form id="modal-form">
+                    <input type="hidden" id="form-id" value="${q.id}">
+                    <div class="space-y-4">
+                        <div><label class="font-bold">Proshno</label><textarea id="form-question" class="input-field" rows="2" required>${q.question}</textarea></div>
+                        <div><label class="font-bold">Category</label><select id="form-category" class="input-field">${categoryOptions}</select></div>
+                        <div><label class="font-bold">Difficulty</label>
+                            <select id="form-difficulty" class="input-field">
+                                <option value="Easy" ${q.difficulty === 'Easy' ? 'selected' : ''}>Easy</option>
+                                <option value="Medium" ${q.difficulty === 'Medium' ? 'selected' : ''}>Medium</option>
+                                <option value="Hard" ${q.difficulty === 'Hard' ? 'selected' : ''}>Hard</option>
+                            </select>
+                        </div>
+                        <div><label class="font-bold">Image URL (Optional)</label><input type="text" id="form-imageUrl" class="input-field" value="${q.imageUrl || ''}"></div>
+                        <div><label class="font-bold">Option 1</label><input type="text" id="form-option1" class="input-field" value="${q.options[0] || ''}" required></div>
+                        <div><label class="font-bold">Option 2</label><input type="text" id="form-option2" class="input-field" value="${q.options[1] || ''}" required></div>
+                        <div><label class="font-bold">Option 3</label><input type="text" id="form-option3" class="input-field" value="${q.options[2] || ''}"></div>
+                        <div><label class="font-bold">Option 4</label><input type="text" id="form-option4" class="input-field" value="${q.options[3] || ''}"></div>
+                        <div><label class="font-bold">Sothik Uttar</label><input type="text" id="form-answer" class="input-field" value="${q.answer}" required></div>
+                        <div><label class="font-bold">Bekkhya</label><textarea id="form-explanation" class="input-field" rows="2">${q.explanation || ''}</textarea></div>
+                    </div>
+                    <div class="flex gap-4 mt-6">
+                        <button type="button" onclick="closeModal()" class="action-button bg-gray-500">Cancel</button>
+                        <button type="submit" class="action-button">
+                            <span class="button-text">Save Question</span>
+                            <div class="spinner button-spinner hidden"></div>
+                        </button>
+                    </div>
+                </form>
+            `;
+            openModal('Proshno Edit Korun', content);
+            document.getElementById('modal-form').onsubmit = handleQuestionFormSubmit;
+        }
+
+        function openQuestionModalForAdd() {
+            let categoryOptions = adminData.categories.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+            const content = `
+                <form id="modal-form">
+                    <input type="hidden" id="form-id" value="">
+                    <div class="space-y-4">
+                        <div><label class="font-bold">Proshno</label><textarea id="form-question" class="input-field" rows="2" required></textarea></div>
+                        <div><label class="font-bold">Category</label><select id="form-category" class="input-field" required>${categoryOptions}</select></div>
+                        <div><label class="font-bold">Difficulty</label>
+                            <select id="form-difficulty" class="input-field">
+                                <option value="Easy">Easy</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Hard">Hard</option>
+                            </select>
+                        </div>
+                        <div><label class="font-bold">Image URL (Optional)</label><input type="text" id="form-imageUrl" class="input-field"></div>
+                        <div><label class="font-bold">Option 1</label><input type="text" id="form-option1" class="input-field" required></div>
+                        <div><label class="font-bold">Option 2</label><input type="text" id="form-option2" class="input-field" required></div>
+                        <div><label class="font-bold">Option 3</label><input type="text" id="form-option3" class="input-field"></div>
+                        <div><label class="font-bold">Option 4</label><input type="text" id="form-option4" class="input-field"></div>
+                        <div><label class="font-bold">Sothik Uttar</label><input type="text" id="form-answer" class="input-field" required></div>
+                        <div><label class="font-bold">Bekkhya</label><textarea id="form-explanation" class="input-field" rows="2"></textarea></div>
+                    </div>
+                    <div class="flex gap-4 mt-6">
+                        <button type="button" onclick="closeModal()" class="action-button bg-gray-500">Cancel</button>
+                        <button type="submit" class="action-button">
+                            <span class="button-text">Save Question</span>
+                            <div class="spinner button-spinner hidden"></div>
+                        </button>
+                    </div>
+                </form>
+            `;
+            openModal('Notun Proshno Jukto Korun', content);
+            document.getElementById('modal-form').onsubmit = handleQuestionFormSubmit;
+        }
+
+        async function handleQuestionFormSubmit(event) {
+            event.preventDefault();
+            const form = event.target;
+            const saveButton = form.querySelector('button[type="submit"]');
+            toggleButtonLoading(saveButton, true);
+
+            const questionData = {
+                id: document.getElementById('form-id').value,
+                question: document.getElementById('form-question').value,
+                category: document.getElementById('form-category').value,
+                difficulty: document.getElementById('form-difficulty').value,
+                imageUrl: document.getElementById('form-imageUrl').value,
+                options: [
+                    document.getElementById('form-option1').value,
+                    document.getElementById('form-option2').value,
+                    document.getElementById('form-option3').value,
+                    document.getElementById('form-option4').value,
+                ].filter(Boolean),
+                answer: document.getElementById('form-answer').value,
+                explanation: document.getElementById('form-explanation').value,
+            };
+
+            const action = questionData.id ? 'updateQuestion' : 'addQuestion';
+            const response = await apiCall(action, { data: questionData });
+
+            toggleButtonLoading(saveButton, false);
+            if (response.status === 'success') {
+                alert('Proshno save hoyeche!');
+                closeModal();
+                loadAdminData();
+            } else {
+                alert('Proshno save kora jayni: ' + response.message);
+            }
+        }
+        
+        // --- Settings Form ---
+        function populateSettingsForm() {
+            document.getElementById('form-quizTitle').value = siteSettings.quizTitle || '';
+            document.getElementById('form-quizSubtitle').value = siteSettings.quizSubtitle || '';
+            document.getElementById('form-logoUrl').value = siteSettings.logoUrl || '';
+            document.getElementById('form-instruction1').value = siteSettings.instruction1 || '';
+            document.getElementById('form-instruction2').value = siteSettings.instruction2 || '';
+            document.getElementById('form-adminPassword').value = '';
+        }
+
+        async function handleSettingsFormSubmit(event) {
+            event.preventDefault();
+            toggleButtonLoading(saveSettingsButton, true);
+
+            const newSettings = {
+                quizTitle: document.getElementById('form-quizTitle').value,
+                quizSubtitle: document.getElementById('form-quizSubtitle').value,
+                logoUrl: document.getElementById('form-logoUrl').value,
+                instruction1: document.getElementById('form-instruction1').value,
+                instruction2: document.getElementById('form-instruction2').value,
+            };
+            
+            const newPassword = document.getElementById('form-adminPassword').value;
+            if (newPassword) {
+                newSettings.adminPassword = newPassword;
+            }
+
+            const response = await apiCall('updateSettings', { data: newSettings });
+            
+            toggleButtonLoading(saveSettingsButton, false);
+            if (response.status === 'success') {
+                alert('Settings save hoyeche! Page reload hobe.');
+                window.location.reload();
+            } else {
+                alert('Settings save kora jayni: ' + response.message);
+            }
+        }
+
+
+        // --- EVENT LISTENERS ---
+        loginButton.addEventListener('click', handleLogin);
+        adminPanelLink.addEventListener('click', (e) => { e.preventDefault(); showAdminLogin(); });
+        adminLoginButton.addEventListener('click', handleAdminLogin);
+        backToHomeButton.addEventListener('click', () => window.location.reload());
+        toggleReviewButton.addEventListener('click', () => answerReviewSection.classList.toggle('hidden'));
+
+        adminNavButtons.forEach(button => {
+            button.addEventListener('click', () => switchAdminView(button.dataset.target));
+        });
+
+        // Admin table filters and searches
+        participantsSearchInput.addEventListener('input', (e) => renderParticipantsTable(e.target.value.toLowerCase()));
+        resultsSearchInput.addEventListener('input', (e) => renderResultsTable(e.target.value.toLowerCase()));
+        filterCategory.addEventListener('change', renderQuestionsTable);
+        filterDifficulty.addEventListener('change', renderQuestionsTable);
+
+        // Admin "Add New" buttons
+        addQuestionButton.addEventListener('click', openQuestionModalForAdd);
+        addCategoryButton.addEventListener('click', openCategoryModalForAdd);
+        // addEventButton.addEventListener('click', openEventModalForAdd);
+        // bulkImportButton.addEventListener('click', openBulkImportButton);
+
+        // Settings form
+        settingsForm.addEventListener('submit', handleSettingsFormSubmit);
+    </script>
+</body>
+</html>
